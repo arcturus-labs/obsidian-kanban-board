@@ -19,11 +19,19 @@ Describe the user-visible result and why it matters.
 
 - [ ] State observable outcomes.
 
+## Planning artifacts
+
+Planning directory: <exact TASKS/PLANNING/<task>/ path; link immediately when planning begins, update at dispatch and completion>
+
 ## Checklist
 
-- [ ] Plan and implement one appropriately sized end-to-end slice.
-- [ ] Run relevant tests/build and independently QA the product.
-- [ ] Record outcome and evidence.
+- [ ] Orchestrator: create brainstorm.md and todos.md in undated TASKS/PLANNING/<task>/; clarify scope and verification with the user.
+- [ ] After the user explicitly finishes brainstorming, populate todos.md with agreed vertical slices and acceptance criteria.
+- [ ] At dispatch, move artifacts to TASKS/WIP/YYYY-MM-DD-<task>/ using the actual dispatch date; update links/headers and commit before default worktree provisioning.
+- [ ] Implement the agreed end-to-end slices and keep todos.md and shared task state current.
+- [ ] Run relevant tests/build and independently verify the product using AGENTS.md QA affordances.
+- [ ] If a user walkthrough is requested, prepare reproducible steps and obtain explicit approval before integration.
+- [ ] Record outcome.md, evidence, and hands-on usage instructions; move artifacts and this card to TASKS/COMPLETE/YYYY-MM-DD-<task>/ retaining the dispatch date, updating status and links.
 
 ## Notes / activity
 

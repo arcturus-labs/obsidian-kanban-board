@@ -1,3 +1,7 @@
+# Backlog (quick capture)
+
+Use plain bullets for new ideas. Once safely captured in an official `TASKS/KANBAN/` card, remove the idea here rather than checking it off. Existing checkbox entries below are legacy capture records, not an alternative task board.
+
 - [x] [[TASKS/KANBAN/Document current architecture|Let's flesh out the architecture and stick it in the architecture directory]]
 - [ ] Support configurable task directories (rather than relying on a special `ToDos` path or `type: task`); let users combine configured directories or switch between them via a selector, and distinguish cards by source path or color. Consider `#task` as an alternative task marker.
   - [ ] Keep task discovery fast in large directories containing a mix of tasks and other notes.

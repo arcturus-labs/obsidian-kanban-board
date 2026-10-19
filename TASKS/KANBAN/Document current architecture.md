@@ -3,7 +3,7 @@ type: task
 status: in_progress
 board_order: 1000
 created: 2026-09-24
-touched: 2026-09-24
+touched: 2026-10-18
 source_issue:
 tags:
   - architecture
@@ -37,4 +37,6 @@ Create an accurate, useful description of how the existing plugin is structured 
 Promoted from root `BACKLOG.md` during grooming. This is documentation/discovery work, not an implementation refactor.
 
 Planning Q&A: [[TASKS/WIP/2026-09-24-document-current-architecture/brainstorm]]
-Execution checklist: [[TASKS/WIP/2026-09-24-document-current-architecture/task]]
+Execution checklist: [[TASKS/WIP/2026-09-24-document-current-architecture/todos]]
+
+Workflow maintenance: renamed the existing execution checklist from `task.md` to `todos.md` without changing its history or directory date. Owner review remains pending; no completion or current worker liveness is inferred.
