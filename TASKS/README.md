@@ -5,7 +5,7 @@ The official task board is Markdown cards under `TASKS/KANBAN/`. The `software-f
 ## Card conventions
 
 - Each Markdown card is a task, so the folder defines membership; do not require a `type` property for discovery.
-- Use the plugin's status values: `triage`, `backlog`, `in_progress`, `retrospective`, `done`, and `blocked`. `demo_vault/.obsidian/plugins/obsidian-kanban-board/status-config.json` configures these columns for local QA.
+- Use the plugin's status values: `triage`, `backlog`, `in_progress`, `retrospective`, `done`, `blocked`, and `ongoing`. `demo_vault/.obsidian/plugins/obsidian-kanban-board/status-config.json` configures these columns for local QA. Optional `has_ongoing_row: true` presents `ongoing` horizontally instead; otherwise it is discovered as a normal column. See README.md and the local task skill for configuration.
 - Include `status`, `board_order`, `created`, `touched`, and `status_history` frontmatter. Use optional `tags` and `source_issue` when useful. Preserve unrelated metadata. Update `touched` when editing a card and append status history only when changing status.
 - Use status `blocked` and state the reason and needed decision/prerequisite in the card body. The current board does not yet provide native dependency/subtask fields or comments; record these visibly in Markdown until implemented.
 - Keep desired outcome, observable acceptance criteria, and an actionable checklist in each selected task. Link its exact current artifact directory immediately when planning begins.

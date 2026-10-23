@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Notice } from 'obsidian';
+import { Notice } from './testSupport/obsidianMock';
 import RookKanbanBoardPlugin from './main';
 import { DEFAULT_TASK_BODY, parseTaskTemplate } from './taskTemplate';
 
