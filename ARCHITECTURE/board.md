@@ -8,14 +8,17 @@
 
 ## Responsibilities
 
-- Mount and render status columns/cards and task-creation overlay.
+- Mount and render status columns/cards, optional horizontal Ongoing row and task-creation overlay.
 - Load task projections; filter by text/tags; group by status.
 - Translate UI actions into plugin operations.
 
 ## Important interface
 
 - `BoardApp({ plugin })` → board UI; reads task/status projections and calls plugin create/move/delete operations.
-- Drag/drop provides file path and target neighbors to `moveTask`; double-click opens the Markdown note.
+- Shared card markup/actions serve both columns and Ongoing. Drag/drop provides file path and filtered visible target neighbors to `moveTask`; double-click opens the Markdown note.
+- `getDropLocation` uses vertical card midpoints for columns and horizontal midpoints for Ongoing, excluding the dragged card. Row indicators are left/right; native overflow handles horizontal scrollbar/trackpad input.
+- Ongoing-only drag-edge scrolling recomputes drop neighbors as the row scrolls; its interval is stopped on row leave, drop, drag end, collapse and unmount. The toolbar toggle is not a drop target.
+- The vertical left rail holds the label and + without an above-card header. Columns flex into remaining view height; constrained views retain scrollable column bodies and an outer vertical fallback.
 
 ## Type hierarchy
 
@@ -24,5 +27,5 @@
 
 ## Boundary
 
-- Transient UI state only: query, tag, drag target, task draft.
+- Transient UI state: query, tag, drag target, task draft. Ongoing disclosure is restored/persisted through the plugin's vault/device-local storage methods.
 - Persistence/configuration: [Plugin](./plugin.md).

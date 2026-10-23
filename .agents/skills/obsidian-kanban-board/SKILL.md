@@ -17,8 +17,8 @@ Each todo card is a markdown note, usually stored in a dedicated folder such as 
 
 A todo note commonly has frontmatter like:
 - `type: todo`
-- `status:` — the board column
-- `board_order:` — vertical ordering within a column
+- `status:` — the board status (column, or optional horizontal Ongoing row)
+- `board_order:` — ascending order within a status (vertical, or left-to-right in Ongoing)
 - `created:` — creation date
 - `touched:` — last meaningful update date
 - `source_issue:` — optional external issue reference
@@ -46,7 +46,7 @@ So when the agent edits todo notes directly, preserve these fields and only chan
 
 ## Board ordering
 
-Within a given status column, cards are ordered by `board_order` ascending.
+Within a given status, cards are ordered by `board_order` ascending. For the optional Ongoing row this means left-to-right; “first/leftmost” and “last/rightmost” follow the same numbering rules as top/bottom in columns.
 
 Typical behavior:
 - smaller `board_order` means higher in the column
@@ -63,6 +63,21 @@ A common numbering scheme is spaced values such as:
 This leaves room to insert cards in between by choosing midpoint values.
 
 If neighboring `board_order` values get too close to each other (e.g. you can't use an integer board_order) or missing values make the ordering ambiguous, renormalize the whole column by rewriting it to evenly spaced values again, such as `1000, 2000, 3000, ...`, preserving the current visible order.
+
+## Optional Ongoing row configuration
+
+The vault's `.obsidian/plugins/obsidian-kanban-board/status-config.json` (or its configured Obsidian config directory) supports:
+
+```json
+{
+  "statuses": ["backlog", "in_progress", "done"],
+  "has_ongoing_row": true
+}
+```
+
+The optional boolean `has_ongoing_row` defaults to false. Preserve it whenever editing the status configuration; reload the plugin after config edits. When true, `status: ongoing` tasks appear only in the horizontal row above the ordinary columns, even if `ongoing` is listed in `statuses`. It is not a separate frontmatter flag. When false/absent, existing ongoing tasks are automatically discovered as a vertical column, just like any other unknown status. Other unknown statuses are unchanged in either mode. Changing the flag does not change any task's metadata.
+
+The Ongoing toggle sits after the tag selector, shows the filtered count, and is initially hidden; its disclosure choice is stored per vault/device, outside synced plugin settings. Open it before dropping cards. The row has normal create/template, search/tag, open and delete actions, horizontal scrolling and Ongoing-only drag-edge scrolling. Agents move tasks into/out of it by editing `status`, `board_order`, `touched` and `status_history` exactly as for other status transitions. Same-status reordering changes `board_order` only; do not append a status transition just because a card moves left/right.
 
 ## Preferred tools
 

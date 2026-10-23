@@ -1,5 +1,8 @@
 .rook-board-view {
   height: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -10,6 +13,7 @@
 }
 
 .rook-board-toolbar {
+  flex: 0 0 auto;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -42,21 +46,23 @@
 }
 
 .rook-board-columns {
+  flex: 1 1 260px;
+  min-height: 180px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(300px, 1fr);
   gap: 14px;
   overflow-x: auto;
   overflow-y: hidden;
-  align-items: start;
+  align-items: stretch;
   padding-bottom: 8px;
 }
 
 .rook-board-column {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 180px);
-  min-height: 260px;
+  max-height: 100%;
+  min-height: 0;
   border: 1px solid var(--background-modifier-border);
   border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--background-secondary) 92%, white 8%), var(--background-secondary));
@@ -72,6 +78,7 @@
 }
 
 .rook-board-column-header {
+  flex: 0 0 auto;
   padding: 14px 14px 12px;
   border-bottom: 1px solid var(--background-modifier-border);
   display: flex;
@@ -125,6 +132,8 @@
 }
 
 .rook-board-column-body {
+  flex: 1 1 auto;
+  min-height: 72px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -301,4 +310,77 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+/* Ongoing uses the same cards, with only the ordering axis changed. */
+.rook-board-ongoing-toggle[aria-expanded="true"] {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-secondary));
+}
+
+.rook-board-ongoing {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 150px;
+  max-height: 45%;
+  overflow: hidden;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--background-secondary) 92%, white 8%), var(--background-secondary));
+}
+
+.rook-board-ongoing.is-drop-target {
+  border-color: var(--interactive-accent);
+}
+
+.rook-board-ongoing-rail {
+  flex: 0 0 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-right: 1px solid var(--background-modifier-border);
+}
+
+.rook-board-ongoing-rail strong {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 1.05em;
+  font-weight: 800;
+}
+
+.rook-board-ongoing-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px;
+  align-items: flex-start;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+
+.rook-board-ongoing-body .rook-board-card-wrap {
+  flex: 0 0 286px;
+  min-width: 0;
+}
+
+.rook-board-ongoing-body .rook-board-card-wrap.is-drop-before::before,
+.rook-board-ongoing-body .rook-board-card-wrap.is-drop-after::after {
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  height: auto;
+}
+
+.rook-board-ongoing-body .rook-board-card-wrap.is-drop-before::before {
+  left: -7px;
+  right: auto;
+}
+
+.rook-board-ongoing-body .rook-board-card-wrap.is-drop-after::after {
+  left: auto;
+  right: -8px;
 }

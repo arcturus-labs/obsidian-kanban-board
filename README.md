@@ -8,6 +8,7 @@ A React-based kanban board Obsidian plugin for managing task notes stored as mar
 
 - **Kanban board** with drag-and-drop between status columns
 - **Configurable statuses** — add, remove, and reorder columns
+- **Optional Ongoing row** — long-running tasks in a collapsible horizontal lane
 - **Tag filtering** and full-text search across tasks
 - **Visual drag-and-drop** with drop indicators
 - **Quick create** via modal overlay
@@ -46,6 +47,25 @@ status: backlog
 
 4. Drag cards between columns to update status
 5. Use the `+` button on each column to create new tasks
+
+## Optional Ongoing row
+
+Edit `<vault>/.obsidian/plugins/obsidian-kanban-board/status-config.json` and reload the plugin:
+
+```json
+{
+  "statuses": ["backlog", "in_progress", "done"],
+  "has_ongoing_row": true
+}
+```
+
+`has_ongoing_row` defaults to `false` when absent. When enabled, notes with `status: ongoing` appear **only** in the horizontal row above the columns, even if `ongoing` is also in `statuses`. Other unknown statuses still become ordinary columns. When disabled, existing Ongoing notes are discovered as a normal vertical column; changing this setting does not modify task metadata.
+
+The **Ongoing (count)** button to the right of the tag selector starts closed, then remembers your choice locally per vault/device (not synced plugin settings). Search and tags filter both the row and its count. Open the row before dropping cards into it; the button is not a drop target. Use the left-rail `+` to create a task, double-click to open its note, or `×` to delete it, just like any other card.
+
+Cards use the same `board_order`, ascending left-to-right instead of top-to-bottom. Drag between the row and columns to change status; reorder within the row without adding a status-history entry or changing `touched`. Scroll horizontally with the scrollbar or a two-finger trackpad swipe. Drag near the row's left/right edges to scroll automatically; this does not add edge scrolling to ordinary columns.
+
+Disclosure storage uses Obsidian's vault-local helpers when available and a namespaced browser-storage fallback on Obsidian 1.6; blocked storage leaves toggling usable but cannot retain the choice across reopening.
 
 ## Task template
 

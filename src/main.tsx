@@ -1,5 +1,5 @@
 import { App, ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, WorkspaceLeaf, normalizePath, parseYaml } from 'obsidian';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef, useId } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import {
   TASK_TEMPLATE_FILENAME,
@@ -38,6 +38,7 @@ type PluginSettings = {
 
 type StatusConfig = {
   statuses: string[];
+  has_ongoing_row?: boolean;
 };
 
 type CreateTaskInput = {
@@ -65,6 +66,7 @@ const DEFAULT_ORDER_STEP = 1000;
 export default class RookKanbanBoardPlugin extends Plugin {
   settings: PluginSettings = { ...DEFAULT_SETTINGS };
   statuses: string[] = [...DEFAULT_STATUSES];
+  hasOngoingRow = false;
 
   async onload() {
     await this.loadSettings();
@@ -109,10 +111,12 @@ export default class RookKanbanBoardPlugin extends Plugin {
   async loadStatuses() {
     const adapter = this.app.vault.adapter;
     const path = this.getStatusConfigPath();
+    this.hasOngoingRow = false;
 
     if (await adapter.exists(path)) {
       try {
         const parsed = JSON.parse(await adapter.read(path)) as Partial<StatusConfig>;
+        this.hasOngoingRow = parsed.has_ongoing_row === true;
         const statuses = dedupeStatuses(parsed.statuses ?? []);
         if (statuses.length) {
           this.statuses = statuses;
@@ -131,17 +135,60 @@ export default class RookKanbanBoardPlugin extends Plugin {
     this.statuses = dedupeStatuses(statuses);
     const adapter = this.app.vault.adapter;
     const path = this.getStatusConfigPath();
-    await adapter.write(path, `${JSON.stringify({ statuses: this.statuses }, null, 2)}\n`);
+    await adapter.write(path, `${JSON.stringify({ statuses: this.statuses, has_ongoing_row: this.hasOngoingRow }, null, 2)}\n`);
     if (shouldRefresh) this.refreshViews();
   }
 
   async ensureStatusExists(status: string, placement: 'left' | 'right' = 'left') {
     const normalized = normalizeStatusValue(status);
-    if (!normalized || this.statuses.includes(normalized)) return false;
+    if (!normalized || (this.hasOngoingRow && normalized === 'ongoing') || this.statuses.includes(normalized)) return false;
 
     const nextStatuses = placement === 'left' ? [normalized, ...this.statuses] : [...this.statuses, normalized];
     await this.saveStatuses(nextStatuses);
     return true;
+  }
+
+  getColumnStatuses(): string[] {
+    return this.statuses.filter((status) => !this.hasOngoingRow || status !== 'ongoing');
+  }
+
+  getDefaultStatus(): string {
+    return this.getColumnStatuses()[0] ?? 'backlog';
+  }
+
+  private getOngoingStorageKey() {
+    return `${this.manifest.id}:ongoing-expanded`;
+  }
+
+  private getOngoingFallbackKey() {
+    // Resource paths identify the vault on 1.6, before App's vault-local helpers existed.
+    return `${this.getOngoingStorageKey()}:${this.app.vault.adapter.getResourcePath('')}`;
+  }
+
+  loadOngoingExpanded(): boolean {
+    try {
+      if (typeof this.app.loadLocalStorage === 'function') {
+        const value = this.app.loadLocalStorage(this.getOngoingStorageKey());
+        if (value != null) return value === true;
+      }
+    } catch { /* Fall back when host storage is unavailable. */ }
+    try {
+      return localStorage.getItem(this.getOngoingFallbackKey()) === 'true';
+    } catch {
+      return false;
+    }
+  }
+
+  saveOngoingExpanded(expanded: boolean) {
+    try {
+      if (typeof this.app.saveLocalStorage === 'function') {
+        this.app.saveLocalStorage(this.getOngoingStorageKey(), expanded);
+        return;
+      }
+    } catch { /* Fall back; storage failures must not prevent disclosure. */ }
+    try {
+      localStorage.setItem(this.getOngoingFallbackKey(), String(expanded));
+    } catch { /* Keep the in-memory choice if storage is blocked. */ }
   }
 
   async removeStatus(status: string) {
@@ -210,7 +257,7 @@ export default class RookKanbanBoardPlugin extends Plugin {
         return {
           file,
           title: file.basename,
-          status: normalizeStatusValue(String(frontmatter.status ?? this.statuses[0] ?? 'backlog')),
+          status: normalizeStatusValue(String(frontmatter.status ?? this.getDefaultStatus())),
           order: normalizeOrder(frontmatter.board_order),
           created: frontmatter.created ? String(frontmatter.created) : undefined,
           touched: frontmatter.touched ? String(frontmatter.touched) : formatDate(file.stat.mtime),
@@ -222,7 +269,7 @@ export default class RookKanbanBoardPlugin extends Plugin {
     );
 
     const discoveredStatuses = Array.from(new Set(tasks.map((task) => task.status)));
-    const unknownStatuses = discoveredStatuses.filter((status) => !this.statuses.includes(status));
+    const unknownStatuses = discoveredStatuses.filter((status) => !this.statuses.includes(status) && !(this.hasOngoingRow && status === 'ongoing'));
 
     if (unknownStatuses.length) {
       await this.saveStatuses([...unknownStatuses, ...this.statuses], false);
@@ -334,7 +381,7 @@ export default class RookKanbanBoardPlugin extends Plugin {
     const title = input.title.trim();
     if (!title) return;
 
-    const status = normalizeStatusValue(input.status ?? this.statuses[0] ?? 'backlog');
+    const status = normalizeStatusValue(input.status ?? this.getDefaultStatus());
     await this.ensureStatusExists(status, 'left');
 
     const safeTitle = sanitizeFileName(title);
@@ -442,7 +489,7 @@ class RookKanbanBoardView extends ItemView {
   }
 }
 
-function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
+export function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('all');
@@ -450,6 +497,33 @@ function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
   const [draggedPath, setDraggedPath] = useState<string | null>(null);
   const [draft, setDraft] = useState<TaskDraft | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [ongoingExpanded, setOngoingExpanded] = useState(() => plugin.loadOngoingExpanded());
+  const ongoingId = useId();
+  const scrollDrag = useRef<{ body: HTMLDivElement; clientX: number; path: string | null } | null>(null);
+  const scrollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopOngoingScroll = () => {
+    if (scrollTimer.current != null) clearInterval(scrollTimer.current);
+    scrollTimer.current = null;
+    scrollDrag.current = null;
+  };
+  useEffect(() => stopOngoingScroll, []);
+
+  const trackOngoingDrag = (body: HTMLDivElement, clientX: number) => {
+    scrollDrag.current = { body, clientX, path: draggedPath };
+    if (scrollTimer.current != null) return;
+    scrollTimer.current = setInterval(() => {
+      const drag = scrollDrag.current;
+      if (!drag) return;
+      const bounds = drag.body.getBoundingClientRect();
+      const edge = Math.min(40, bounds.width / 4);
+      const speed = drag.clientX < bounds.left + edge ? -16 : drag.clientX > bounds.right - edge ? 16 : 0;
+      if (!speed) return;
+      const maxScroll = Math.max(0, drag.body.scrollWidth - drag.body.clientWidth);
+      drag.body.scrollLeft = Math.max(0, Math.min(maxScroll, drag.body.scrollLeft + speed));
+      setDropTarget(getDropLocation(drag.body, 'ongoing', drag.clientX, drag.path, 'horizontal'));
+    }, 16);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -498,7 +572,7 @@ function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
     plugin.statuses.forEach((status) => map.set(status, []));
 
     filtered.forEach((task) => {
-      const key = map.has(task.status) ? task.status : plugin.statuses[0] ?? task.status;
+      const key = task.status;
       const bucket = map.get(key) ?? [];
       bucket.push(task);
       bucket.sort(compareTasks);
@@ -537,6 +611,77 @@ function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
     }
   };
 
+  const renderCards = (status: string) => {
+    const items = byStatus.get(status) ?? [];
+    return items.map((task) => {
+      const isDropBefore =
+        dropTarget?.status === status &&
+        dropTarget.nextPath === task.file.path;
+      const isDropAfter =
+        dropTarget?.status === status &&
+        dropTarget.previousPath === task.file.path;
+      const isDragging = draggedPath === task.file.path;
+
+      return (
+        <div
+          key={task.file.path}
+          data-path={task.file.path}
+          className={`rook-board-card-wrap ${isDropBefore ? 'is-drop-before' : ''} ${isDropAfter ? 'is-drop-after' : ''}`}
+        >
+          <div
+            className={`rook-board-card ${isDragging ? 'is-dragging-source' : ''}`}
+            draggable
+            onDragStart={(event) => {
+              setDraggedPath(task.file.path);
+              event.dataTransfer.setData('text/plain', task.file.path);
+              event.dataTransfer.effectAllowed = 'move';
+            }}
+            onDragEnd={() => {
+              stopOngoingScroll();
+              setDraggedPath(null);
+              setDropTarget(null);
+            }}
+            onDoubleClick={() => void plugin.app.workspace.getLeaf(true).openFile(task.file)}
+          >
+            <button
+              className="clickable-icon rook-board-card-delete"
+              aria-label={`Delete ${task.title}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void plugin.deleteTask(task.file);
+              }}
+            >
+              ×
+            </button>
+            <div className="rook-board-card-title">{task.title}</div>
+            <div className="rook-board-meta rook-board-meta-top">
+              {task.sourceIssue ? <span className="rook-board-meta-pill">Issue #{task.sourceIssue}</span> : null}
+              <span className="rook-board-meta-pill">Created {task.created ?? '—'}</span>
+              <span className="rook-board-meta-pill">Touched {task.touched ?? '—'}</span>
+            </div>
+            <div className="rook-board-tags">
+              {task.tags.map((value) => (
+                <span className="rook-board-tag" key={value}>
+                  {value}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    });
+  };
+
+  const dropTask = async (event: React.DragEvent<HTMLDivElement>, status: string, horizontal = false) => {
+    event.preventDefault();
+    const location = getDropLocation(event.currentTarget, status, horizontal ? event.clientX : event.clientY, draggedPath, horizontal ? 'horizontal' : 'vertical');
+    stopOngoingScroll();
+    setDropTarget(null);
+    const file = plugin.app.vault.getAbstractFileByPath(event.dataTransfer.getData('text/plain'));
+    if (file instanceof TFile) await plugin.moveTask(file, location);
+  };
+
   return (
     <>
       <div className="rook-board-toolbar">
@@ -554,10 +699,58 @@ function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
             </option>
           ))}
         </select>
+        {plugin.hasOngoingRow ? (
+          <button
+            className="rook-board-new-button rook-board-ongoing-toggle"
+            aria-expanded={ongoingExpanded}
+            aria-controls={ongoingId}
+            onClick={() => {
+              const expanded = !ongoingExpanded;
+              setOngoingExpanded(expanded);
+              plugin.saveOngoingExpanded(expanded);
+              stopOngoingScroll();
+              setDropTarget(null);
+            }}
+          >
+            {ongoingExpanded ? '▾' : '▸'} Ongoing ({byStatus.get('ongoing')?.length ?? 0})
+          </button>
+        ) : null}
       </div>
 
+      {plugin.hasOngoingRow && ongoingExpanded ? (
+        <section id={ongoingId} className={`rook-board-ongoing ${dropTarget?.status === 'ongoing' ? 'is-drop-target' : ''}`} aria-label="Ongoing">
+          <div className="rook-board-ongoing-rail">
+            <strong>Ongoing</strong>
+            <button className="clickable-icon rook-board-column-add" aria-label="Add ongoing card" onClick={() => openCreateOverlay('ongoing')}>+</button>
+          </div>
+          <div
+            className="rook-board-ongoing-body"
+            tabIndex={0}
+            aria-label="Ongoing cards"
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'move';
+              setDropTarget(getDropLocation(event.currentTarget, 'ongoing', event.clientX, draggedPath, 'horizontal'));
+              trackOngoingDrag(event.currentTarget, event.clientX);
+            }}
+            onDragLeave={(event) => {
+              if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+              stopOngoingScroll();
+              setDropTarget((current) => current?.status === 'ongoing' ? null : current);
+            }}
+            onScroll={() => {
+              const drag = scrollDrag.current;
+              if (drag) setDropTarget(getDropLocation(drag.body, 'ongoing', drag.clientX, drag.path, 'horizontal'));
+            }}
+            onDrop={(event) => void dropTask(event, 'ongoing', true)}
+          >
+            {byStatus.get('ongoing')?.length ? renderCards('ongoing') : <div className="rook-board-empty">No cards</div>}
+          </div>
+        </section>
+      ) : null}
+
       <div className="rook-board-columns">
-        {plugin.statuses.map((status) => {
+        {plugin.getColumnStatuses().map((status) => {
           const items = byStatus.get(status) ?? [];
           return (
             <div
@@ -594,81 +787,12 @@ function BoardApp({ plugin }: { plugin: RookKanbanBoardPlugin }) {
                 onDragOver={(event) => {
                   event.preventDefault();
                   event.dataTransfer.dropEffect = 'move';
-                  setDropTarget(getDropLocationFromColumn(event.currentTarget, status, event.clientY, draggedPath));
+                  setDropTarget(getDropLocation(event.currentTarget, status, event.clientY, draggedPath));
                 }}
-                onDrop={async (event) => {
-                  event.preventDefault();
-                  const location = getDropLocationFromColumn(event.currentTarget, status, event.clientY, draggedPath);
-                  setDropTarget(null);
-                  const path = event.dataTransfer.getData('text/plain');
-                  const file = plugin.app.vault.getAbstractFileByPath(path);
-                  if (file instanceof TFile) {
-                    await plugin.moveTask(file, location);
-                  }
-                }}
+                onDrop={(event) => void dropTask(event, status)}
               >
                 {items.length === 0 ? <div className="rook-board-empty">No cards</div> : null}
-                {items.map((task, index) => {
-                  const previousItem = items[index - 1];
-                  const nextItem = items[index + 1];
-                  const isDropBefore =
-                    dropTarget?.status === status &&
-                    dropTarget.nextPath === task.file.path &&
-                    dropTarget.previousPath === previousItem?.file.path;
-                  const isDropAfter =
-                    dropTarget?.status === status &&
-                    dropTarget.previousPath === task.file.path &&
-                    dropTarget.nextPath === nextItem?.file.path;
-                  const isDragging = draggedPath === task.file.path;
-
-                  return (
-                    <div
-                      key={task.file.path}
-                      data-path={task.file.path}
-                      className={`rook-board-card-wrap ${isDropBefore ? 'is-drop-before' : ''} ${isDropAfter ? 'is-drop-after' : ''}`}
-                    >
-                      <div
-                        className={`rook-board-card ${isDragging ? 'is-dragging-source' : ''}`}
-                        draggable
-                        onDragStart={(event) => {
-                          setDraggedPath(task.file.path);
-                          event.dataTransfer.setData('text/plain', task.file.path);
-                          event.dataTransfer.effectAllowed = 'move';
-                        }}
-                        onDragEnd={() => {
-                          setDraggedPath(null);
-                          setDropTarget(null);
-                        }}
-                        onDoubleClick={() => void plugin.app.workspace.getLeaf(true).openFile(task.file)}
-                      >
-                        <button
-                          className="clickable-icon rook-board-card-delete"
-                          aria-label={`Delete ${task.title}`}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            void plugin.deleteTask(task.file);
-                          }}
-                        >
-                          ×
-                        </button>
-                        <div className="rook-board-card-title">{task.title}</div>
-                        <div className="rook-board-meta rook-board-meta-top">
-                          {task.sourceIssue ? <span className="rook-board-meta-pill">Issue #{task.sourceIssue}</span> : null}
-                          <span className="rook-board-meta-pill">Created {task.created ?? '—'}</span>
-                          <span className="rook-board-meta-pill">Touched {task.touched ?? '—'}</span>
-                        </div>
-                        <div className="rook-board-tags">
-                          {task.tags.map((value) => (
-                            <span className="rook-board-tag" key={value}>
-                              {value}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {renderCards(status)}
               </div>
             </div>
           );
@@ -815,7 +939,7 @@ function getInsertedOrder(before?: number, after?: number): number | undefined {
   return DEFAULT_ORDER_STEP;
 }
 
-function getDropLocationFromColumn(columnBody: HTMLDivElement, status: string, clientY: number, draggedPath?: string | null): DropLocation {
+function getDropLocation(columnBody: HTMLDivElement, status: string, pointer: number, draggedPath?: string | null, axis: 'vertical' | 'horizontal' = 'vertical'): DropLocation {
   const wrappers = Array.from(columnBody.querySelectorAll<HTMLElement>('.rook-board-card-wrap[data-path]')).filter(
     (wrapper) => wrapper.dataset.path !== draggedPath
   );
@@ -827,8 +951,8 @@ function getDropLocationFromColumn(columnBody: HTMLDivElement, status: string, c
   for (let index = 0; index < wrappers.length; index += 1) {
     const wrapper = wrappers[index];
     const rect = wrapper.getBoundingClientRect();
-    const midpoint = rect.top + rect.height / 2;
-    if (clientY < midpoint) {
+    const midpoint = axis === 'horizontal' ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+    if (pointer < midpoint) {
       return {
         status,
         previousPath: wrappers[index - 1]?.dataset.path,

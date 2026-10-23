@@ -25,7 +25,9 @@
 
 - **Task note:** filename/basename is title; YAML fields include `status`, `board_order`, `created`, `touched`, `source_issue`, `tags`, `status_history`. Plugin writes `type: task`; discovery is folder-based.
 - **Plugin settings:** `tasksFolder`; fallback `statuses` list.
-- **Column config:** plugin-local JSON `{ "statuses": string[] }`.
+- **Column config:** plugin-local `status-config.json` `{ "statuses": string[], "has_ongoing_row"?: boolean }`; absent/false disables the horizontal row. All status saves retain the flag.
+- **Ongoing projection:** ordinary `status: ongoing` and `board_order`; when enabled, discovery/ensure do not add it as a column, and `getColumnStatuses()` omits it from vertical presentation even if configured. Default creation/missing-status fallback uses the first vertical status, not the horizontal lane. When disabled, ongoing uses unchanged unknown-status discovery.
+- **Disclosure:** `loadOngoingExpanded`/`saveOngoingExpanded` keep initially closed UI state per vault/device, outside synced settings. Guarded App local-storage helpers (1.8.7+) fall back to browser localStorage namespaced by plugin ID and the adapter's vault resource path for 1.6 compatibility. Storage failures do not break the UI.
 - **`TaskItem`:** in-memory subset of note path/title and selected status/order/date/issue/tag/history fields.
 
 ## Type hierarchy
