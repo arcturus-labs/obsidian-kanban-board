@@ -1,9 +1,9 @@
 # Brainstorm: Ongoing lane
 
-Official task: [Add ongoing lane](../../KANBAN/Add%20ongoing%20lane.md)
-Planning directory: `TASKS/WIP/2026-10-23-ongoing-lane/`
+Official task: [Add ongoing lane](./Add%20ongoing%20lane.md)
+Archived directory: `TASKS/COMPLETE/2026-10-23-ongoing-lane/`
 Execution plan: [todos.md](./todos.md)
-Status: approved for implementation; pending product QA and explicit walkthrough approval
+Status: completed; user confirmed QA and approved integration on 2026-10-23. See outcome.md.
 
 Orchestrator: gather initial details, inspect relevant code, and append numbered Q&A rounds at the end. User: answer questions inline. Preserve prior rounds, user wording, and unresolved concerns; a messy chronological record is fine. Load the applicable how-we-build references for codebase-specific planning decisions. Continue until both parties agree implementation can proceed in isolation, then populate todos.md.
 

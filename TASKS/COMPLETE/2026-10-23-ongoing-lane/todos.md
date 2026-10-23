@@ -1,7 +1,8 @@
 # Task execution: Ongoing lane
 
-Official task: [Add ongoing lane](../../KANBAN/Add%20ongoing%20lane.md)
-Planning directory: `TASKS/WIP/2026-10-23-ongoing-lane/`
+Official task: [Add ongoing lane](./Add%20ongoing%20lane.md)
+Archived directory: `TASKS/COMPLETE/2026-10-23-ongoing-lane/`
+Completion: user confirmed QA and approved integration on 2026-10-23; see outcome.md. Unchecked detailed independent-QA items are retained as evidence limitations, not claimed as executed.
 Worker/session: assigned after provisioning; see progress.md
 Worktree: `/Users/johnberryman/projects/github/arcturus-labs/obsidian-kanban-board/.worktrees/ongoing-lane`
 Branch: `ongoing-lane`
@@ -40,8 +41,8 @@ Base commit: recorded in progress.md at launch
   - [ ] Verify false/absent flag with ongoing cards gives a vertical column and other unknown statuses still become columns.
   - [ ] Capture app-window screenshots for visual review. Do not claim synthetic/unit tests as independent product QA. Record unavailable interactions as limitations/blockers.
 - [x] Prepare reproducible user walkthrough and STOP for explicit user approval before integration. ~ Steps/setup in worker implementation artifact; actual walkthrough/approval remains REQUIRED and pending.
-- [ ] After approval sync current main, resolve conflicts, repeat validation and merge locally (orchestrator coordinates ownership).
-- [ ] Record outcome.md, hands-on usage, evidence and stop instructions; archive artifacts/card under TASKS/COMPLETE/2026-10-23-ongoing-lane/ and update paths/status/history.
+- [x] After approval sync current main, resolve conflicts, repeat validation and merge locally (orchestrator coordinates ownership). ~ Local merge 740bf6c; 50 tests/build/typecheck pass on merged main.
+- [x] Record outcome.md, hands-on usage, evidence and stop instructions; archive artifacts/card under TASKS/COMPLETE/2026-10-23-ongoing-lane/ and update paths/status/history.
 - [ ] Clean up worktree only after durable handoff, required approvals and no active owner.
 
 ## Ownership and implementation topology
@@ -50,4 +51,4 @@ Single-seam task: Ongoing is one presentation/status seam in src/main.tsx. Disco
 
 ## Blockers
 
-Implementation candidate ready for independent review and parent-owned real Obsidian QA. Tests/build/typecheck pass; no product QA or user walkthrough approval claimed. Native trackpad/visual behavior and explicit approval remain integration gates. Existing npm audit reports 7 dependency vulnerabilities (same count at npm ci before test dependencies); remediation is outside this task.
+User confirmed QA complete and explicitly approved wrap-up on 2026-10-23; integrated locally. Independent verification scope and limitations are recorded in outcome.md rather than retroactively claiming every planned interaction. Existing npm audit reports 7 dependency vulnerabilities; remediation is outside this task.
