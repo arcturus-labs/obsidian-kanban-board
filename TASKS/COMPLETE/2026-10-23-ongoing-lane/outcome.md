@@ -27,4 +27,4 @@ Demo plugin main.js/styles.css symlinks were restored from the candidate worktre
 
 ## Archive and workspace
 
-Official card, brainstorm, execution checklist, mockup and progress record are archived together in this directory. Historical WIP paths in chronological progress entries describe the dispatch location. The clean implementation worktree/branch are retained because prior worker liveness was not independently reconciled in this closeout; no worktree was forcibly removed. The demo no longer depends on it.
+Official card, brainstorm, execution checklist, mockup and progress record are archived together in this directory. Historical WIP paths in chronological progress entries describe the dispatch location. Cleanup completed after the user's follow-up: verified the worktree clean, branch merged into main, and no matching worker process visible. Removed `.worktrees/ongoing-lane` with `git worktree remove` and deleted the merged `ongoing-lane` branch with `git branch -d`. Only the main worktree remains. The demo uses main build outputs.
