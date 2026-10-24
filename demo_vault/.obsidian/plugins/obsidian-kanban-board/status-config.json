@@ -1,10 +1,12 @@
 {
   "statuses": [
+    "qa_unknown",
     "triage",
     "backlog",
     "in_progress",
     "blocked",
     "retrospective",
     "done"
-  ]
+  ],
+  "has_ongoing_row": true
 }
